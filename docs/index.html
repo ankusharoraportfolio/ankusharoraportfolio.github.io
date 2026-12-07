@@ -19,10 +19,12 @@
 {"@context":"https://schema.org","@type":"Person","name":"Ankush Arora","jobTitle":"Senior Unity Developer","url":"https://ankusharoraportfolio.github.io/","email":"mailto:ankusharora0020@gmail.com","address":{"@type":"PostalAddress","addressLocality":"Zirakpur","addressCountry":"IN"},"sameAs":["https://www.linkedin.com/in/ankush-arora-a0268992/"],"knowsAbout":["Unity","C#","Game development","Virtual Reality","Augmented Reality","Multiplayer networking","Real-time 3D","Simulation","Technical leadership"]}
 </script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307090f'/%3E%3Ctext x='32' y='43' font-family='Arial' font-weight='700' font-size='30' text-anchor='middle' fill='%2300c8ff'%3EAA%3C/text%3E%3C/svg%3E">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.166.1/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.166.1/examples/jsm/"}}</script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=1796678840">
+<link rel="stylesheet" href="styles.css?v=1796679994">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -44,11 +46,12 @@
 </header>
 
 <main id="main">
-<section class="hero" aria-labelledby="hero-title">
+<section class="hero" id="hero" aria-labelledby="hero-title">
   <video class="hero-video" autoplay muted loop playsinline disablepictureinpicture preload="metadata" poster="assets/work/aviation_maintenance_sim/poster.jpg" aria-hidden="true">
     <source src="assets/work/aviation_maintenance_sim/loop.mp4" type="video/mp4">
   </video>
   <div class="hero-shade"></div>
+  <div class="hero-world" id="hero-canvas" aria-hidden="true"></div>
   <div class="wrap hero-inner">
     <div class="hero-copy">
       <p class="eyebrow">Unity · C# · Games · XR · Multiplayer</p>
@@ -56,22 +59,105 @@
       <p class="tagline">15 years building games, XR and real-time 3D systems.</p>
       <p class="lead">Hands-on Unity and C# engineering across mobile and PC games, VR/AR training simulations and multiplayer systems — backed by experience leading a 25-person team and architecting shared platforms.</p>
       <div class="cta">
-        <a class="btn" href="#work">View projects</a>
+        <a class="btn" href="#experience" data-zone-open="career">Explore my journey</a>
         <a class="btn btn-ghost" href="assets/Ankush_Arora_CV.pdf" download>Download CV</a>
-        <a class="btn btn-ghost" href="#contact">Contact</a>
+        <a class="btn btn-ghost" href="#work">View projects</a>
       </div>
+      <p class="world-hint" aria-hidden="true">Select a gateway to explore</p>
     </div>
+
     <div class="hero-stage" id="hero-stage">
-      <div class="hero-canvas" id="hero-canvas" aria-hidden="true"></div>
       <nav class="portals" aria-label="Explore the portfolio">
-        <a class="portal" href="#about" data-portal="0"><span class="portal-num" aria-hidden="true">01</span><span class="portal-label">About</span><span class="portal-desc">Background &amp; approach</span></a>
-        <a class="portal" href="#skills" data-portal="1"><span class="portal-num" aria-hidden="true">02</span><span class="portal-label">Skills</span><span class="portal-desc">Unity, C#, XR, networking</span></a>
-        <a class="portal" href="#work" data-portal="2"><span class="portal-num" aria-hidden="true">03</span><span class="portal-label">Projects</span><span class="portal-desc">34 games, XR &amp; booth builds</span></a>
-        <a class="portal" href="#case-studies" data-portal="3"><span class="portal-num" aria-hidden="true">04</span><span class="portal-label">Case studies</span><span class="portal-desc">Architecture &amp; delivery</span></a>
-        <a class="portal" href="#experience" data-portal="4"><span class="portal-num" aria-hidden="true">05</span><span class="portal-label">Experience</span><span class="portal-desc">Career since 2011</span></a>
-        <a class="portal" href="#contact" data-portal="5"><span class="portal-num" aria-hidden="true">06</span><span class="portal-label">Contact</span><span class="portal-desc">Roles &amp; availability</span></a>
+        <a class="portal" href="#about" data-zone="about"><span class="portal-num" aria-hidden="true">01</span><span class="portal-label">About</span><span class="portal-desc">Who I am &amp; how I work</span></a>
+        <a class="portal" href="#experience" data-zone="career"><span class="portal-num" aria-hidden="true">02</span><span class="portal-label">Career journey</span><span class="portal-desc">15 years, since 2011</span></a>
+        <a class="portal" href="#work" data-zone="projects"><span class="portal-num" aria-hidden="true">03</span><span class="portal-label">Projects</span><span class="portal-desc">34 games, XR &amp; booth builds</span></a>
+        <a class="portal" href="#skills" data-zone="expertise"><span class="portal-num" aria-hidden="true">04</span><span class="portal-label">Expertise</span><span class="portal-desc">Unity, networking, XR, architecture</span></a>
+        <a class="portal" href="#case-studies" data-zone="leadership"><span class="portal-num" aria-hidden="true">05</span><span class="portal-label">Leadership</span><span class="portal-desc">25-person team &amp; delivery</span></a>
+        <a class="portal" href="#contact" data-zone="contact"><span class="portal-num" aria-hidden="true">06</span><span class="portal-label">Contact</span><span class="portal-desc">Roles &amp; availability</span></a>
       </nav>
     </div>
+
+    <div class="zone-panels" id="zone-panels" hidden>
+      <div class="zone-bar">
+        <button type="button" class="zone-home" id="zone-home">← Home</button>
+        <a class="btn btn-small" href="assets/Ankush_Arora_CV.pdf" download>Download CV</a>
+      </div>
+
+      <section class="zone-panel" id="zp-about" data-zone="about" aria-labelledby="zp-about-h" hidden>
+        <p class="eyebrow">01 · About</p>
+        <h2 id="zp-about-h" tabindex="-1">Hi, I'm Ankush.</h2>
+        <p>A Senior Unity Developer with 15+ years of hands-on Unity and C# experience — from mobile games with 50,000+ downloads to VR training used by enterprise and government clients.</p>
+        <ul class="zone-facts"><li><b>15+</b>years in Unity &amp; C#</li><li><b>25</b>person team led</li><li><b>34</b>projects shown here</li></ul>
+        <a class="zone-more" href="#about">Read my full profile →</a>
+      </section>
+
+      <section class="zone-panel" id="zp-career" data-zone="career" aria-labelledby="zp-career-h" hidden>
+        <p class="eyebrow">02 · Career journey</p>
+        <h2 id="zp-career-h" tabindex="-1">15 years of shipping in Unity</h2>
+        <ol class="zone-timeline">
+          <li><span>2025 – now</span><b>Technical Lead</b> · Fierce Guppy Game Labs</li>
+          <li><span>2023 – 2024</span><b>Lead Unity Developer</b> · Ediiie · 25-member team</li>
+          <li><span>2019 – 2023</span><b>Senior Unity Developer</b> · Orbit Technical Solutions</li>
+          <li><span>2018 – 2019</span><b>Lead Unity Developer</b> · Techmoweb Experts</li>
+          <li><span>2016 – 2018</span><b>Lead Unity Developer</b> · Igniva Solutions</li>
+          <li><span>2011 – 2015</span><b>Senior Associate → Senior Unity Developer</b> · Seasia Infotech, Dekh! Dekh! India</li>
+        </ol>
+        <a class="zone-more" href="#experience">Full experience &amp; award →</a>
+      </section>
+
+      <section class="zone-panel" id="zp-projects" data-zone="projects" aria-labelledby="zp-projects-h" hidden>
+        <p class="eyebrow">03 · Projects</p>
+        <h2 id="zp-projects-h" tabindex="-1">Selected work</h2>
+        <p class="muted">Pick a project to watch its video.</p>
+        <div class="zone-projects">
+          <button type="button" data-project="perfect_hit"><b>Perfect Hit</b><span>FG Booth Control platform · booth game</span></button>
+          <button type="button" data-project="aviation_maintenance_sim"><b>Aviation Maintenance Sim</b><span>VR training simulation</span></button>
+          <button type="button" data-project="jet_engine_vr"><b>Jet Engine VR Training</b><span>VR engineering modules</span></button>
+          <button type="button" data-project="vulcan_tower_defense"><b>Vulcan's Tower Defense</b><span>50K+ downloads in 2 months</span></button>
+          <button type="button" data-project="tartarus_vr"><b>Tartarus VR</b><span>Virtual reality</span></button>
+          <button type="button" data-project="rollercoaster"><b>Rollercoaster</b><span>Mobile &amp; PC game</span></button>
+        </div>
+        <a class="zone-more" href="#work">Browse all 34 projects →</a>
+      </section>
+
+      <section class="zone-panel" id="zp-expertise" data-zone="expertise" aria-labelledby="zp-expertise-h" hidden>
+        <p class="eyebrow">04 · Expertise</p>
+        <h2 id="zp-expertise-h" tabindex="-1">Technical architecture</h2>
+        <dl class="zone-skills">
+          <div><dt>Unity &amp; C#</dt><dd>URP / HDRP · Shader Graph · procedural meshes · Addressables</dd></div>
+          <div><dt>Multiplayer networking</dt><dd>Photon Fusion · FishNet · Edgegap dedicated servers · Docker</dd></div>
+          <div><dt>PlayFab &amp; backend</dt><dd>PlayFab · Firebase · Socket.IO · REST APIs · leaderboards</dd></div>
+          <div><dt>XR &amp; simulation</dt><dd>Meta Quest · XR Interaction Toolkit · OpenXR · AR Foundation</dd></div>
+          <div><dt>Software architecture</dt><dd>Modular &amp; event-driven · state machines · data-driven config</dd></div>
+        </dl>
+        <a class="zone-more" href="#skills">All skills →</a>
+      </section>
+
+      <section class="zone-panel" id="zp-leadership" data-zone="leadership" aria-labelledby="zp-leadership-h" hidden>
+        <p class="eyebrow">05 · Leadership</p>
+        <h2 id="zp-leadership-h" tabindex="-1">Engineering leadership</h2>
+        <ul class="ticks">
+          <li>Led a 25-member cross-functional team at Ediiie — developers, technical artists, QA, designers and a producer</li>
+          <li>Owned delivery end to end: requirements → design → development → QA → client handover</li>
+          <li>150+ VR mechanical engineering modules for an EASA-certified training centre</li>
+          <li>Architect of FG Booth Control, a configurable platform running around 10 branded games</li>
+        </ul>
+        <p class="zone-award"><span aria-hidden="true">★</span> <b>Gladiator of the Year</b> — best team lead and developer of the year out of 40 at Ediiie</p>
+        <a class="zone-more" href="#case-studies">Read the case studies →</a>
+      </section>
+
+      <section class="zone-panel" id="zp-contact" data-zone="contact" aria-labelledby="zp-contact-h" hidden>
+        <p class="eyebrow">06 · Contact</p>
+        <h2 id="zp-contact-h" tabindex="-1">Let's build something real-time.</h2>
+        <p>Open to senior Unity developer, Unity lead, technical lead and architecture roles — onsite in the Chandigarh Tricity, remote worldwide, or relocation.</p>
+        <div class="cta">
+          <a class="btn btn-small" href="mailto:ankusharora0020@gmail.com">ankusharora0020@gmail.com</a>
+          <a class="btn btn-ghost btn-small" href="https://www.linkedin.com/in/ankush-arora-a0268992/" target="_blank" rel="noopener">LinkedIn</a>
+        </div>
+        <a class="zone-more" href="#contact">Contact details →</a>
+      </section>
+    </div>
+
     <dl class="stats">
       <div><dt data-count="15" data-suffix="+">15+</dt><dd>years of Unity &amp; C#</dd></div>
       <div><dt data-count="25" data-suffix="">25</dt><dd>person team led</dd></div>
@@ -288,9 +374,9 @@
   </div>
 </dialog>
 
-<script src="projects.js?v=1796678840"></script>
-<script src="bg.js?v=1796678840"></script>
-<script src="app.js?v=1796678840"></script>
-<script src="hero3d.js?v=1796678840"></script>
+<script src="projects.js?v=1796679994"></script>
+<script src="bg.js?v=1796679994"></script>
+<script src="app.js?v=1796679994"></script>
+<script src="hero3d.js?v=1796679994"></script>
 </body>
 </html>

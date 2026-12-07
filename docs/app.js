@@ -122,6 +122,8 @@
   document.getElementById("m-close").addEventListener("click", close);
   modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
   modal.addEventListener("cancel", (e) => { e.preventDefault(); close(); });
+  // Lets other parts of the page (the 3D hub panels) open a project by its slug.
+  window.openProject = (slug) => { const p = projects.find((x) => x.slug === slug); if (p) open(p); };
 })();
 
 // Animated stat counters + back-to-top button
