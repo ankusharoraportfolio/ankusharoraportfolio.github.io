@@ -146,7 +146,7 @@
     const fallback = () => {
       const img = document.createElement("img");
       img.src = v.getAttribute("poster"); img.alt = ""; img.className = v.className; img.setAttribute("aria-hidden", "true");
-      if (v.classList.contains("hero-video")) Object.assign(img.style, { position: "absolute", inset: "0", width: "100%", height: "100%", objectFit: "cover", opacity: ".42" });
+      if (v.classList.contains("hero-video")) Object.assign(img.style, { position: "absolute", inset: "0", width: "100%", height: "100%", objectFit: "cover" }); // opacity comes from the .hero-video class
       else Object.assign(img.style, { width: "100%", borderRadius: "16px", border: "1px solid var(--line)" });
       v.replaceWith(img);
     };
