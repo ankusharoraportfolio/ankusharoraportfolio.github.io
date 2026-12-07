@@ -69,8 +69,8 @@
     var camBase = new THREE.Vector3(0, 0.15, 11);
     var lookAt = new THREE.Vector3(0, -0.28, 0);
 
-    scene.add(new THREE.HemisphereLight(0xdff4ff, 0x0a1020, 1.1));
-    var key = new THREE.DirectionalLight(0xffffff, 1.6);
+    scene.add(new THREE.HemisphereLight(0xe8f7ff, 0x0a1020, 1.5));
+    var key = new THREE.DirectionalLight(0xffffff, 2.1);
     key.position.set(-4, 5, 8);
     scene.add(key);
     var rim = new THREE.DirectionalLight(0x00c8ff, 1.2);
@@ -78,12 +78,12 @@
     scene.add(rim);
 
     var ACCENT = new THREE.Color(0x00c8ff);
-    var NEUTRAL = new THREE.Color(0xc9d6e6);
+    var NEUTRAL = new THREE.Color(0xe4eef9);
 
     // Shared geometry/materials keep the scene light.
-    var R = 0.66;
-    var ringGeo = new THREE.TorusGeometry(R, 0.03, 20, 96);
-    var haloGeo = new THREE.TorusGeometry(R * 1.2, 0.006, 8, 96);
+    var R = 0.8;
+    var ringGeo = new THREE.TorusGeometry(R, 0.036, 20, 96);
+    var haloGeo = new THREE.TorusGeometry(R * 1.18, 0.007, 8, 96);
     var discGeo = new THREE.CircleGeometry(R * 0.96, 64);
     var dotGeo = new THREE.SphereGeometry(0.035, 16, 12);
 
@@ -91,7 +91,7 @@
     scene.add(root);
 
     // 3 x 2 layout, gently curved towards the viewer like a shallow arc.
-    var COLS = [-2.25, 0, 2.25], ROWS = [0.92, -1.22];
+    var COLS = [-2.2, 0, 2.2], ROWS = [1.05, -1.4];
     var portals = links.map(function (link, i) {
       var col = i % 3, row = (i / 3) | 0;
       var x = COLS[col], y = ROWS[row], z = col === 1 ? -0.35 : 0;
@@ -100,20 +100,20 @@
       g.rotation.y = -x * 0.09;
       root.add(g);
 
-      var ringMat = new THREE.MeshStandardMaterial({ color: NEUTRAL.clone(), metalness: 0.25, roughness: 0.32, emissive: ACCENT.clone(), emissiveIntensity: 0.16 });
+      var ringMat = new THREE.MeshStandardMaterial({ color: NEUTRAL.clone(), metalness: 0.25, roughness: 0.32, emissive: ACCENT.clone(), emissiveIntensity: 0.3 });
       var ring = new THREE.Mesh(ringGeo, ringMat);
       g.add(ring);
 
-      var haloMat = new THREE.MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0.22 });
+      var haloMat = new THREE.MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0.36 });
       var halo = new THREE.Mesh(haloGeo, haloMat);
       halo.rotation.x = 0.35;
       g.add(halo);
 
-      var discMat = new THREE.MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0.05, depthWrite: false });
+      var discMat = new THREE.MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0.08, depthWrite: false });
       g.add(new THREE.Mesh(discGeo, discMat));
 
       var dot = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({ color: ACCENT }));
-      dot.position.set(0, R * 1.2, 0);
+      dot.position.set(0, R * 1.18, 0);
       halo.add(dot);
 
       return { link: link, group: g, ring: ring, ringMat: ringMat, halo: halo, haloMat: haloMat, discMat: discMat,
@@ -129,7 +129,7 @@
     });
     var lineGeo = new THREE.BufferGeometry();
     lineGeo.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
-    root.add(new THREE.LineSegments(lineGeo, new THREE.LineBasicMaterial({ color: 0x3b5878, transparent: true, opacity: 0.45 })));
+    root.add(new THREE.LineSegments(lineGeo, new THREE.LineBasicMaterial({ color: 0x4a6d92, transparent: true, opacity: 0.55 })));
 
     // Hover/focus on the HTML labels lights up the matching ring.
     portals.forEach(function (p) {
@@ -157,7 +157,7 @@
       camera.aspect = w / h;
       // Fit the whole 3 x 2 layout (plus label room) to the stage, whatever its proportions.
       var tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      var halfW = COLS[2] + R * 1.3, halfH = (ROWS[0] - ROWS[1]) / 2 + R * 1.25 + 0.3;
+      var halfW = COLS[2] + R * 1.22, halfH = (ROWS[0] - ROWS[1]) / 2 + R * 1.2 + 0.3;
       camera.position.z = camBase.z = Math.max(halfH / tanHalf, halfW / (tanHalf * camera.aspect)) * 1.04;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
@@ -204,9 +204,9 @@
         p.halo.rotation.z = t * 0.12 + p.phase + k * 0.6;
         p.ring.scale.setScalar(1 + k * 0.08);
         p.ringMat.color.copy(NEUTRAL).lerp(ACCENT, k * 0.85);
-        p.ringMat.emissiveIntensity = 0.16 + k * 0.55;
-        p.haloMat.opacity = 0.22 + k * 0.4;
-        p.discMat.opacity = 0.05 + k * 0.07;
+        p.ringMat.emissiveIntensity = 0.3 + k * 0.6;
+        p.haloMat.opacity = 0.36 + k * 0.4;
+        p.discMat.opacity = 0.08 + k * 0.08;
       }
       placeLinks();
       renderer.render(scene, camera);
