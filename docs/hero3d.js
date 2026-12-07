@@ -1,29 +1,43 @@
-// Restrained 3D navigation for the hero: six labelled portal rings, one per page section.
+// "The Engineer's Hub": an immersive but restrained 3D landing world for the hero.
 //
-// Progressive enhancement: the HTML already contains a complete, accessible navigation
-// (".portals" links). This script only adds the 3D scene on wide screens, when motion is
-// allowed and WebGL works. If anything fails (no WebGL, CDN blocked, context lost) the
-// page simply keeps the 2D navigation — no errors, no blank hero.
+// A dark stage with a stepped central platform and six gateways (About, Career,
+// Projects, Expertise, Leadership, Contact). Selecting a gateway flies the camera to it
+// and opens a clean HTML panel; Home flies back.
+//
+// Progressive enhancement: the HTML already contains a complete, accessible 2D hero and
+// navigation. The world is only added on wide screens, when motion is allowed and WebGL
+// works. If anything fails (no WebGL, CDN blocked, import maps unsupported, context lost)
+// the page keeps the 2D version — no errors, no blank hero.
 (function () {
   "use strict";
 
-  var THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.166.1/build/three.module.min.js";
-  var LOAD_TIMEOUT_MS = 10000;
-
-  var stage = document.getElementById("hero-stage");
+  var LOAD_TIMEOUT_MS = 12000;
+  var hero = document.getElementById("hero");
   var host = document.getElementById("hero-canvas");
-  if (!stage || !host) return;
-  var links = Array.prototype.slice.call(stage.querySelectorAll(".portal"));
+  var stage = document.getElementById("hero-stage");
+  var panelsWrap = document.getElementById("zone-panels");
+  if (!hero || !host || !stage) return;
 
-  // Space activates the portal links like buttons (Enter already works natively).
+  var links = Array.prototype.slice.call(stage.querySelectorAll(".portal[data-zone]"));
+  var ZONES = links.map(function (a) { return a.getAttribute("data-zone"); });
+
+  // Space activates the gateway links like buttons (Enter already works natively).
   links.forEach(function (a) {
     a.addEventListener("keydown", function (e) {
       if (e.key === " " || e.key === "Spacebar") { e.preventDefault(); a.click(); }
     });
   });
 
-  var wide = window.matchMedia("(min-width: 1000px)");
+  // Project buttons inside the panels open the existing project video viewer.
+  Array.prototype.forEach.call(document.querySelectorAll("[data-project]"), function (b) {
+    b.addEventListener("click", function () {
+      if (window.openProject) window.openProject(b.getAttribute("data-project"));
+    });
+  });
+
+  var wide = window.matchMedia("(min-width: 1200px)");
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  function wanted() { return wide.matches && !reduced.matches; }
 
   function webglAvailable() {
     try {
@@ -32,10 +46,7 @@
     } catch (e) { return false; }
   }
 
-  var started = false;
-  var api = null; // set once the scene is running
-
-  function wanted() { return wide.matches && !reduced.matches; }
+  var started = false, api = null;
 
   function sync() {
     if (api) { api.setEnabled(wanted()); return; }
@@ -46,103 +57,236 @@
     started = true;
     if (!webglAvailable() || typeof Promise === "undefined") return;
     var timeout = new Promise(function (_, reject) {
-      setTimeout(function () { reject(new Error("Three.js load timed out")); }, LOAD_TIMEOUT_MS);
+      setTimeout(function () { reject(new Error("3D libraries timed out")); }, LOAD_TIMEOUT_MS);
     });
-    Promise.race([import(THREE_URL), timeout])
-      .then(function (THREE) { api = build(THREE); api.setEnabled(wanted()); })
+    var load = import("three").then(function (THREE) {
+      // Bloom is optional polish: if the add-ons fail, the world still renders without it.
+      return Promise.all([
+        import("three/addons/postprocessing/EffectComposer.js"),
+        import("three/addons/postprocessing/RenderPass.js"),
+        import("three/addons/postprocessing/UnrealBloomPass.js"),
+        import("three/addons/postprocessing/OutputPass.js")
+      ]).then(function (m) { return { THREE: THREE, post: m }; }, function () { return { THREE: THREE, post: null }; });
+    });
+    Promise.race([load, timeout])
+      .then(function (lib) { api = build(lib.THREE, lib.post); api.setEnabled(wanted()); })
       .catch(function (err) {
         api = null;
-        stage.classList.remove("is-3d");
-        if (window.console) console.info("3D hero unavailable; using standard navigation.", err && err.message);
+        hero.classList.remove("is-world", "zone-open");
+        if (window.console) console.info("3D hub unavailable; using the standard hero.", err && err.message);
       });
   }
 
-  function build(THREE) {
-    var renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "low-power" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  function build(THREE, post) {
+    var CYAN = new THREE.Color(0x22d3ff);
+    var WHITE = new THREE.Color(0xffffff);
+    var BG = 0x05070c;
+
+    var renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    renderer.setPixelRatio(dpr);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.setClearColor(0x000000, 0);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.setClearColor(BG, 1);
     host.appendChild(renderer.domElement);
 
     var scene = new THREE.Scene();
-    var camera = new THREE.PerspectiveCamera(34, 1, 0.1, 50);
-    var camBase = new THREE.Vector3(0, 0.15, 11);
-    var lookAt = new THREE.Vector3(0, -0.28, 0);
+    scene.fog = new THREE.FogExp2(BG, 0.034);
+    var camera = new THREE.PerspectiveCamera(40, 1, 0.1, 140);
+    var clock = new THREE.Clock();
 
-    scene.add(new THREE.HemisphereLight(0xe8f7ff, 0x0a1020, 1.5));
-    var key = new THREE.DirectionalLight(0xffffff, 2.1);
-    key.position.set(-4, 5, 8);
+    // ---------- Lighting ----------
+    scene.add(new THREE.HemisphereLight(0x9fc9ff, BG, 0.7));
+    var key = new THREE.DirectionalLight(0xdfeeff, 1.1);
+    key.position.set(6, 12, 8);
     scene.add(key);
-    var rim = new THREE.DirectionalLight(0x00c8ff, 1.2);
-    rim.position.set(5, -2, -4);
-    scene.add(rim);
+    var coreLight = new THREE.PointLight(0x22d3ff, 18, 20, 1.6);
+    coreLight.position.set(0, 2.6, 0);
+    scene.add(coreLight);
 
-    var ACCENT = new THREE.Color(0x00c8ff);
-    var NEUTRAL = new THREE.Color(0xe4eef9);
+    // ---------- Shared materials ----------
+    var darkMat = new THREE.MeshStandardMaterial({ color: 0x131b27, roughness: 0.42, metalness: 0.55 });
+    var frameMat = new THREE.MeshStandardMaterial({ color: 0x1d2836, roughness: 0.3, metalness: 0.7 });
+    function glow(opacity, additive) {
+      return new THREE.MeshBasicMaterial({ color: CYAN.clone(), transparent: opacity < 1 || additive, opacity: opacity,
+        blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: !additive, side: THREE.DoubleSide });
+    }
+    function flatRing(r, w, opacity) {
+      var m = new THREE.Mesh(new THREE.RingGeometry(r, r + w, 160), glow(opacity, true));
+      m.rotation.x = -Math.PI / 2;
+      return m;
+    }
 
-    // Shared geometry/materials keep the scene light.
-    var R = 0.8;
-    var ringGeo = new THREE.TorusGeometry(R, 0.036, 20, 96);
-    var haloGeo = new THREE.TorusGeometry(R * 1.18, 0.007, 8, 96);
-    var discGeo = new THREE.CircleGeometry(R * 0.96, 64);
-    var dotGeo = new THREE.SphereGeometry(0.035, 16, 12);
+    // ---------- Floor ----------
+    // The floor fades out towards its edge so the horizon melts into darkness.
+    var fadeCanvas = document.createElement("canvas");
+    fadeCanvas.width = fadeCanvas.height = 256;
+    var fctx = fadeCanvas.getContext("2d");
+    var fgrad = fctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+    fgrad.addColorStop(0, "#fff"); fgrad.addColorStop(0.45, "#fff"); fgrad.addColorStop(1, "#000");
+    fctx.fillStyle = fgrad; fctx.fillRect(0, 0, 256, 256);
+    var floor = new THREE.Mesh(new THREE.CircleGeometry(40, 96), new THREE.MeshStandardMaterial({
+      color: 0x0a0f17, roughness: 0.5, metalness: 0.45, transparent: true, alphaMap: new THREE.CanvasTexture(fadeCanvas), depthWrite: false }));
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+    var grid = new THREE.GridHelper(48, 24, 0x183652, 0x10243a);
+    grid.material.transparent = true; grid.material.opacity = 0.26; grid.position.y = 0.005;
+    scene.add(grid);
+    var RG = 7.6; // gateway circle radius
+    [[4.15, 0.03, 0.28], [RG, 0.03, 0.22], [12, 0.02, 0.12]].forEach(function (r) {
+      var ring = flatRing(r[0], r[1], r[2]); ring.position.y = 0.012; scene.add(ring);
+    });
 
-    var root = new THREE.Group();
-    scene.add(root);
+    // ---------- Central stepped platform ----------
+    var TIERS = [{ r: 3.5, h: 0.3 }, { r: 2.65, h: 0.3 }, { r: 1.85, h: 0.3 }];
+    var y = 0;
+    TIERS.forEach(function (t, i) {
+      var tier = new THREE.Mesh(new THREE.CylinderGeometry(t.r, t.r + 0.06, t.h, 112), darkMat);
+      tier.position.y = y + t.h / 2;
+      scene.add(tier);
+      var rim = new THREE.Mesh(new THREE.TorusGeometry(t.r - 0.03, 0.028, 8, 180), glow(i === 2 ? 1 : 0.85, false));
+      rim.rotation.x = Math.PI / 2; rim.position.y = y + t.h + 0.005;
+      scene.add(rim);
+      y += t.h;
+    });
+    var TOP = y;
+    [0.7, 1.25].forEach(function (r) { var m = flatRing(r, 0.02, 0.55); m.position.y = TOP + 0.01; scene.add(m); });
+    var topGlow = new THREE.Mesh(new THREE.CircleGeometry(1.8, 64), glow(0.07, true));
+    topGlow.rotation.x = -Math.PI / 2; topGlow.position.y = TOP + 0.008;
+    scene.add(topGlow);
 
-    // 3 x 2 layout, gently curved towards the viewer like a shallow arc.
-    var COLS = [-2.2, 0, 2.2], ROWS = [1.05, -1.4];
-    var portals = links.map(function (link, i) {
-      var col = i % 3, row = (i / 3) | 0;
-      var x = COLS[col], y = ROWS[row], z = col === 1 ? -0.35 : 0;
+    // Core: a slowly turning crystal with a thin halo and a soft light column.
+    var crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), new THREE.MeshStandardMaterial({
+      color: 0xa8f0ff, emissive: 0x22d3ff, emissiveIntensity: 1.1, roughness: 0.15, metalness: 0.1, flatShading: true }));
+    crystal.scale.set(1, 1.7, 1);
+    var CORE_Y = TOP + 1.55;
+    crystal.position.y = CORE_Y;
+    scene.add(crystal);
+    var halo = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.012, 8, 128), glow(0.7, true));
+    halo.position.y = CORE_Y; halo.rotation.x = Math.PI / 2.3;
+    scene.add(halo);
+
+    var gradCanvas = document.createElement("canvas");
+    gradCanvas.width = 4; gradCanvas.height = 128;
+    var gctx = gradCanvas.getContext("2d");
+    var grad = gctx.createLinearGradient(0, 0, 0, 128);
+    grad.addColorStop(0, "#000"); grad.addColorStop(0.55, "#333"); grad.addColorStop(1, "#fff");
+    gctx.fillStyle = grad; gctx.fillRect(0, 0, 4, 128);
+    var gradTex = new THREE.CanvasTexture(gradCanvas);
+    var beamMat = glow(0.11, true); beamMat.alphaMap = gradTex;
+    var beam = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.95, 7, 48, 1, true), beamMat);
+    beam.position.y = TOP + 3.5;
+    scene.add(beam);
+
+    // ---------- Gateways ----------
+    // Angles measured from +Z (towards the viewer); the front stays open so the core is visible.
+    var ANGLES = [280, 240, 200, 160, 120, 80];
+    var FACE_TARGET = new THREE.Vector3(0, 0, 14);
+    var PORTAL_R = 1.3, PORTAL_Y = 0.3 + PORTAL_R + 0.15;
+    var ringGeo = new THREE.TorusGeometry(PORTAL_R, 0.075, 16, 128);
+    var innerGeo = new THREE.TorusGeometry(PORTAL_R - 0.11, 0.022, 8, 128);
+    var surfaceGeo = new THREE.CircleGeometry(PORTAL_R - 0.12, 64);
+    var plinthGeo = new THREE.CylinderGeometry(1.25, 1.4, 0.3, 64);
+    var plinthRimGeo = new THREE.TorusGeometry(1.24, 0.02, 8, 120);
+    var pulseGeo = new THREE.PlaneGeometry(0.9, 0.09);
+
+    var gates = ZONES.map(function (zone, i) {
+      var a = THREE.MathUtils.degToRad(ANGLES[i]);
+      var pos = new THREE.Vector3(Math.sin(a) * RG, 0, Math.cos(a) * RG);
       var g = new THREE.Group();
-      g.position.set(x, y, z);
-      g.rotation.y = -x * 0.09;
-      root.add(g);
+      g.position.copy(pos);
+      g.lookAt(FACE_TARGET); // gateways turn towards the viewer so each reads clearly
+      scene.add(g);
 
-      var ringMat = new THREE.MeshStandardMaterial({ color: NEUTRAL.clone(), metalness: 0.25, roughness: 0.32, emissive: ACCENT.clone(), emissiveIntensity: 0.3 });
-      var ring = new THREE.Mesh(ringGeo, ringMat);
-      g.add(ring);
+      var plinth = new THREE.Mesh(plinthGeo, darkMat); plinth.position.y = 0.15; g.add(plinth);
+      var pr = new THREE.Mesh(plinthRimGeo, glow(0.8, false)); pr.rotation.x = Math.PI / 2; pr.position.y = 0.305; g.add(pr);
+      var frame = new THREE.Mesh(ringGeo, frameMat); frame.position.y = PORTAL_Y; g.add(frame);
+      var innerMat = glow(0.9, false);
+      var inner = new THREE.Mesh(innerGeo, innerMat); inner.position.y = PORTAL_Y; g.add(inner);
+      var surfMat = glow(0.06, true);
+      var surface = new THREE.Mesh(surfaceGeo, surfMat); surface.position.y = PORTAL_Y; g.add(surface);
 
-      var haloMat = new THREE.MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0.36 });
-      var halo = new THREE.Mesh(haloGeo, haloMat);
-      halo.rotation.x = 0.35;
-      g.add(halo);
+      // Light line on the floor from the platform to the gateway, with a slow travelling pulse.
+      var dir = pos.clone().normalize();
+      var startR = TIERS[0].r + 0.15, endR = RG - 1.45, len = endR - startR;
+      var line = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.045), glow(0.45, true));
+      line.rotation.x = -Math.PI / 2;
+      line.rotation.z = -Math.atan2(dir.z, dir.x);
+      line.position.set(dir.x * (startR + len / 2), 0.014, dir.z * (startR + len / 2));
+      scene.add(line);
+      var pulse = new THREE.Mesh(pulseGeo, glow(0.95, true));
+      pulse.rotation.copy(line.rotation);
+      pulse.position.y = 0.016;
+      scene.add(pulse);
 
-      var discMat = new THREE.MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0.08, depthWrite: false });
-      g.add(new THREE.Mesh(discGeo, discMat));
-
-      var dot = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({ color: ACCENT }));
-      dot.position.set(0, R * 1.18, 0);
-      halo.add(dot);
-
-      return { link: link, group: g, ring: ring, ringMat: ringMat, halo: halo, haloMat: haloMat, discMat: discMat,
-               base: new THREE.Vector3(x, y, z), phase: i * 1.1, hover: 0, target: 0, lastX: NaN, lastY: NaN, lastS: NaN };
+      var facing = new THREE.Vector3().subVectors(FACE_TARGET, pos).setY(0).normalize();
+      return { zone: zone, link: links[i], group: g, pos: pos, dir: dir, facing: facing, inner: inner, innerMat: innerMat, surfMat: surfMat,
+               frame: frame, pulse: pulse, startR: startR, len: len, phase: i * 0.57,
+               center: new THREE.Vector3(pos.x, PORTAL_Y, pos.z), hover: 0, target: 0, lastX: NaN, lastY: NaN, lastS: NaN };
     });
 
-    // Faint connecting lines echo the site's constellation background.
-    var pts = [];
-    [[0, 1], [1, 2], [3, 4], [4, 5], [0, 3], [1, 4], [2, 5]].forEach(function (pair) {
-      var a = portals[pair[0]].base, b = portals[pair[1]].base;
-      var d = new THREE.Vector3().subVectors(b, a).normalize().multiplyScalar(R * 1.25);
-      pts.push(a.x + d.x, a.y + d.y, a.z + d.z, b.x - d.x, b.y - d.y, b.z - d.z);
-    });
-    var lineGeo = new THREE.BufferGeometry();
-    lineGeo.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
-    root.add(new THREE.LineSegments(lineGeo, new THREE.LineBasicMaterial({ color: 0x4a6d92, transparent: true, opacity: 0.55 })));
+    // ---------- Background: faint vertical light strips far away ----------
+    var rand = (function (seed) { return function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; })(42);
+    var STRIPS = 46;
+    var stripMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, transparent: true, opacity: 0.55 }), STRIPS);
+    var m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), tp = new THREE.Vector3(), col = new THREE.Color();
+    var UP = new THREE.Vector3(0, 1, 0);
+    for (var t = 0; t < STRIPS; t++) {
+      var ang = (t / STRIPS) * Math.PI * 2 + rand() * 0.08;
+      var rad = 30 + rand() * 6, h0 = 3 + rand() * 9;
+      tp.set(Math.sin(ang) * rad, h0 / 2 + rand() * 1.5, Math.cos(ang) * rad);
+      q.setFromAxisAngle(UP, ang);
+      sc.set(0.07, h0, 0.07);
+      stripMesh.setMatrixAt(t, m4.compose(tp, q, sc));
+      stripMesh.setColorAt(t, col.copy(CYAN).multiplyScalar(0.12 + rand() * 0.3));
+    }
+    scene.add(stripMesh);
 
-    // Hover/focus on the HTML labels lights up the matching ring.
-    portals.forEach(function (p) {
-      var on = function () { p.target = 1; }, off = function () { p.target = 0; };
-      p.link.addEventListener("pointerenter", on);
-      p.link.addEventListener("pointerleave", off);
-      p.link.addEventListener("focus", on);
-      p.link.addEventListener("blur", off);
-    });
+    // A little drifting dust for depth.
+    var DUST = 220, dustPos = new Float32Array(DUST * 3);
+    for (var p = 0; p < DUST; p++) {
+      var dr = 3 + rand() * 20, da = rand() * Math.PI * 2;
+      dustPos[p * 3] = Math.sin(da) * dr; dustPos[p * 3 + 1] = rand() * 9; dustPos[p * 3 + 2] = Math.cos(da) * dr;
+    }
+    var dustGeo = new THREE.BufferGeometry();
+    dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+    var dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0x8fdcff, size: 0.04, transparent: true, opacity: 0.45, depthWrite: false }));
+    scene.add(dust);
 
-    // Gentle pointer parallax (desktop only; eased, small range).
+    // ---------- Post-processing (optional bloom) ----------
+    var composer = null;
+    if (post) {
+      try {
+        composer = new post[0].EffectComposer(renderer);
+        composer.addPass(new post[1].RenderPass(scene, camera));
+        composer.addPass(new post[2].UnrealBloomPass(new THREE.Vector2(256, 256), 0.7, 0.5, 0.38));
+        composer.addPass(new post[3].OutputPass());
+      } catch (e) { composer = null; }
+    }
+
+    // ---------- Camera ----------
+    var HUB_BASE = new THREE.Vector3(0, 9.6, 26.5), HUB_POS = HUB_BASE.clone(), HUB_LOOK = new THREE.Vector3(0, 0.9, -1.6);
+    var INTRO_POS = new THREE.Vector3(0, 22, 42), INTRO_LOOK = new THREE.Vector3(0, 0.5, -3);
+    var camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+    var fromPos = new THREE.Vector3(), fromLook = new THREE.Vector3(), toPos = new THREE.Vector3(), toLook = new THREE.Vector3();
+    var tmpPos = new THREE.Vector3(), tmpLook = new THREE.Vector3();
+    var flight = null; // { t0, dur, arc, done }
+    var introDone = window.scrollY > 80;
+    camPos.copy(introDone ? HUB_POS : INTRO_POS); camLook.copy(introDone ? HUB_LOOK : INTRO_LOOK);
+
+    function ease(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+    function fly(pos, look, dur, arc, done) {
+      fromPos.copy(camPos); fromLook.copy(camLook); toPos.copy(pos); toLook.copy(look);
+      flight = { t0: clock.elapsedTime, dur: dur, arc: arc, done: done };
+    }
+    function zonePose(gate, outPos, outLook) {
+      outPos.copy(gate.center).addScaledVector(gate.facing, 7.2); outPos.y = 3.1;
+      outLook.copy(gate.center);
+    }
+
+    // ---------- Pointer parallax (mouse only, small and eased) ----------
     var pointer = { x: 0, y: 0, sx: 0, sy: 0 };
-    var hero = stage.closest(".hero") || stage;
     hero.addEventListener("pointermove", function (e) {
       if (e.pointerType !== "mouse") return;
       var r = hero.getBoundingClientRect();
@@ -151,100 +295,193 @@
     });
     hero.addEventListener("pointerleave", function () { pointer.x = 0; pointer.y = 0; });
 
+    // ---------- Zones ----------
+    var activeZone = null, enabled = false;
+    function gateFor(zone) { for (var i = 0; i < gates.length; i++) if (gates[i].zone === zone) return gates[i]; return null; }
+    function showPanel(zone) {
+      if (!panelsWrap) return;
+      Array.prototype.forEach.call(panelsWrap.querySelectorAll(".zone-panel"), function (pnl) {
+        pnl.hidden = pnl.getAttribute("data-zone") !== zone;
+      });
+      panelsWrap.hidden = !zone;
+      if (zone) {
+        var hd = panelsWrap.querySelector("#zp-" + zone + " h2");
+        if (hd) hd.focus({ preventScroll: true });
+      }
+    }
+    function openZone(zone) {
+      var gate = gateFor(zone);
+      if (!gate || !enabled) return false;
+      var prev = activeZone;
+      activeZone = zone;
+      gates.forEach(function (g) { g.target = g.zone === zone ? 1 : 0; });
+      hero.classList.add("zone-open");
+      showPanel(null);
+      zonePose(gate, tmpPos, tmpLook);
+      fly(tmpPos, tmpLook, prev ? 1.3 : 1.6, prev ? 0.6 : 1.2, null);
+      // The panel appears part-way through the flight so the move feels responsive.
+      setTimeout(function () { if (activeZone === zone) showPanel(zone); }, 650);
+      return true;
+    }
+    function closeZone(focusLink) {
+      if (!activeZone) return;
+      var gate = gateFor(activeZone);
+      activeZone = null;
+      gates.forEach(function (g) { g.target = 0; });
+      showPanel(null);
+      hero.classList.remove("zone-open");
+      fly(HUB_POS, HUB_LOOK, 1.4, 1.0, null);
+      if (focusLink && gate) gate.link.focus({ preventScroll: true });
+    }
+
+    links.forEach(function (a, i) {
+      a.addEventListener("click", function (e) {
+        if (!enabled) return; // 2D mode: normal anchor scroll
+        e.preventDefault();
+        openZone(a.getAttribute("data-zone"));
+      });
+      a.addEventListener("pointerenter", function () { if (!activeZone) gates[i].target = 1; });
+      a.addEventListener("pointerleave", function () { if (!activeZone) gates[i].target = 0; });
+      a.addEventListener("focus", function () { if (!activeZone) gates[i].target = 1; });
+      a.addEventListener("blur", function () { if (!activeZone) gates[i].target = 0; });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-zone-open]"), function (b) {
+      b.addEventListener("click", function (e) {
+        if (enabled && openZone(b.getAttribute("data-zone-open"))) e.preventDefault();
+      });
+    });
+    var homeBtn = document.getElementById("zone-home");
+    if (homeBtn) homeBtn.addEventListener("click", function () { closeZone(true); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && activeZone && !document.querySelector("dialog[open]")) closeZone(true);
+    });
+    // Following a "read more" link resets the hub, so it is in its home state when the visitor scrolls back.
+    if (panelsWrap) Array.prototype.forEach.call(panelsWrap.querySelectorAll(".zone-more"), function (a) {
+      a.addEventListener("click", function () { setTimeout(function () { closeZone(false); }, 400); });
+    });
+
+    // ---------- Layout ----------
     var w = 1, h = 1;
     function resize() {
       w = Math.max(1, host.clientWidth); h = Math.max(1, host.clientHeight);
       camera.aspect = w / h;
-      // Fit the whole 3 x 2 layout (plus label room) to the stage, whatever its proportions.
-      var tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      var halfW = COLS[2] + R * 1.22, halfH = (ROWS[0] - ROWS[1]) / 2 + R * 1.2 + 0.3;
-      camera.position.z = camBase.z = Math.max(halfH / tanHalf, halfW / (tanHalf * camera.aspect)) * 1.04;
+      // On narrower screens the camera steps back so the whole hub fits beside the text.
+      HUB_POS.copy(HUB_BASE).multiplyScalar(Math.min(1.3, Math.max(1, 1440 / w)));
+      if (!activeZone && !flight && introDone) camPos.copy(HUB_POS);
+      // Shift the world to the right so the hub sits beside the text/panel column.
+      camera.setViewOffset(w, h, -Math.round(w * 0.24), 0, w, h);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
-      portals.forEach(function (p) { p.lastX = NaN; });
+      if (composer) { composer.setPixelRatio(dpr); composer.setSize(w, h); }
+      gates.forEach(function (g) { g.lastX = NaN; });
     }
 
-    // Place each label link over its ring so the ring itself is a real, clickable link.
-    var v = new THREE.Vector3(), edge = new THREE.Vector3();
+    var v = new THREE.Vector3(), edge = new THREE.Vector3(), camRight = new THREE.Vector3();
     function placeLinks() {
-      for (var i = 0; i < portals.length; i++) {
-        var p = portals[i];
-        v.copy(p.base); root.localToWorld(v);
-        edge.copy(v); edge.x += R * 1.05;
+      camRight.setFromMatrixColumn(camera.matrixWorld, 0);
+      for (var i = 0; i < gates.length; i++) {
+        var g = gates[i];
+        v.copy(g.center); edge.copy(g.center).addScaledVector(camRight, PORTAL_R * 1.05);
         v.project(camera); edge.project(camera);
-        var x = (v.x * 0.5 + 0.5) * w, y = (-v.y * 0.5 + 0.5) * h;
-        var size = Math.round(Math.abs(edge.x - v.x) * w); // projected ring diameter in px
-        if (Math.abs(x - p.lastX) > 0.5 || Math.abs(y - p.lastY) > 0.5 || size !== p.lastS) {
-          p.link.style.setProperty("--ring", size + "px");
-          p.link.style.transform = "translate(" + (x - size / 2).toFixed(1) + "px," + (y - size / 2).toFixed(1) + "px)";
-          p.lastX = x; p.lastY = y; p.lastS = size;
+        var x = (v.x * 0.5 + 0.5) * w, yy = (-v.y * 0.5 + 0.5) * h;
+        var size = Math.max(44, Math.round(Math.abs(edge.x - v.x) * w));
+        if (Math.abs(x - g.lastX) > 0.5 || Math.abs(yy - g.lastY) > 0.5 || size !== g.lastS) {
+          g.link.style.setProperty("--ring", size + "px");
+          g.link.style.transform = "translate(" + (x - size / 2).toFixed(1) + "px," + (yy - size / 2).toFixed(1) + "px)";
+          g.lastX = x; g.lastY = yy; g.lastS = size;
         }
       }
     }
 
-    var clock = new THREE.Clock();
-    var frame = 0, enabled = false, visible = true, pageVisible = !document.hidden;
+    // ---------- Loop ----------
+    var frame = 0, visible = true, pageVisible = !document.hidden;
+    var parallax = new THREE.Vector3();
 
-    function render() {
-      frame = 0;
-      if (!running()) return;
-      var dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+    function step() {
+      var dt = Math.min(clock.getDelta(), 0.05), time = clock.elapsedTime;
 
-      pointer.sx += (pointer.x - pointer.sx) * 0.05;
-      pointer.sy += (pointer.y - pointer.sy) * 0.05;
-      camera.position.x = camBase.x + pointer.sx * 0.45;
-      camera.position.y = camBase.y - pointer.sy * 0.3;
-      camera.lookAt(lookAt);
-
-      for (var i = 0; i < portals.length; i++) {
-        var p = portals[i];
-        p.hover += (p.target - p.hover) * Math.min(1, dt * 9);
-        var k = p.hover;
-        p.group.position.y = p.base.y + Math.sin(t * 0.7 + p.phase) * 0.035;
-        p.halo.rotation.z = t * 0.12 + p.phase + k * 0.6;
-        p.ring.scale.setScalar(1 + k * 0.08);
-        p.ringMat.color.copy(NEUTRAL).lerp(ACCENT, k * 0.85);
-        p.ringMat.emissiveIntensity = 0.3 + k * 0.6;
-        p.haloMat.opacity = 0.36 + k * 0.4;
-        p.discMat.opacity = 0.08 + k * 0.08;
+      if (flight) {
+        var k = Math.min(1, (time - flight.t0) / flight.dur), e = ease(k);
+        camPos.lerpVectors(fromPos, toPos, e); camPos.y += Math.sin(Math.PI * e) * flight.arc;
+        camLook.lerpVectors(fromLook, toLook, e);
+        if (k >= 1) { var done = flight.done; flight = null; if (done) done(); }
       }
+      pointer.sx += (pointer.x - pointer.sx) * 0.04;
+      pointer.sy += (pointer.y - pointer.sy) * 0.04;
+      var calm = activeZone ? 0.25 : 1;
+      parallax.set((pointer.sx * 0.9 + Math.sin(time * 0.11) * 0.35) * calm, -pointer.sy * 0.45 * calm, 0);
+      camera.position.copy(camPos).add(parallax);
+      camera.lookAt(camLook);
+      camera.updateMatrixWorld();
+
+      crystal.rotation.y = time * 0.35;
+      crystal.position.y = CORE_Y + Math.sin(time * 0.9) * 0.08;
+      halo.rotation.z = time * 0.25;
+      halo.position.y = crystal.position.y;
+      coreLight.intensity = 16 + Math.sin(time * 1.3) * 3;
+
+      for (var i = 0; i < gates.length; i++) {
+        var g = gates[i];
+        g.hover += (g.target - g.hover) * Math.min(1, dt * 6);
+        var hv = g.hover;
+        g.innerMat.color.copy(CYAN).lerp(WHITE, hv * 0.3);
+        g.surfMat.opacity = 0.06 + hv * 0.16;
+        g.frame.scale.setScalar(1 + hv * 0.04);
+        g.inner.scale.setScalar(1 + hv * 0.04);
+        var f = (time * 0.28 + g.phase) % 1;
+        var r = g.startR + f * g.len;
+        g.pulse.position.x = g.dir.x * r; g.pulse.position.z = g.dir.z * r;
+        g.pulse.material.opacity = Math.sin(Math.PI * f) * 0.95;
+      }
+      dust.rotation.y = time * 0.01;
+
       placeLinks();
-      renderer.render(scene, camera);
-      frame = requestAnimationFrame(render);
+      if (composer) composer.render(); else renderer.render(scene, camera);
     }
 
+    function loop() {
+      frame = 0;
+      if (!running()) return;
+      step();
+      frame = requestAnimationFrame(loop);
+    }
     function running() { return enabled && visible && pageVisible; }
-    function kick() { if (running() && !frame) { clock.getDelta(); frame = requestAnimationFrame(render); } }
+    function kick() { if (running() && !frame) { clock.getDelta(); frame = requestAnimationFrame(loop); } }
 
-    // Re-check the breakpoint on every resize: media-query change events can arrive late.
-    var onResize = function () {
+    function onResize() {
       if (enabled !== wanted()) { api.setEnabled(wanted()); return; }
-      if (enabled) { resize(); placeLinks(); renderer.render(scene, camera); }
-    };
+      if (enabled) { resize(); step(); }
+    }
     new ResizeObserver(onResize).observe(host);
     window.addEventListener("resize", onResize);
-    new IntersectionObserver(function (es) { visible = es[0].isIntersecting; kick(); }, { threshold: 0 }).observe(stage);
+    new IntersectionObserver(function (es) { visible = es[0].isIntersecting; kick(); }, { threshold: 0 }).observe(hero);
     document.addEventListener("visibilitychange", function () { pageVisible = !document.hidden; kick(); });
+
+    function resetLinks() { links.forEach(function (a) { a.style.transform = ""; a.style.removeProperty("--ring"); }); }
 
     renderer.domElement.addEventListener("webglcontextlost", function (e) {
       e.preventDefault();
       enabled = false;
-      stage.classList.remove("is-3d");
-      links.forEach(function (a) { a.style.transform = ""; a.style.removeProperty("--ring"); });
-      api.setEnabled = function () {}; // stay on the 2D navigation
+      activeZone = null; showPanel(null);
+      hero.classList.remove("is-world", "zone-open");
+      resetLinks();
+      api.setEnabled = function () {}; // stay on the 2D hero
     });
 
-    resize();
     return {
       setEnabled: function (on) {
         enabled = on;
-        stage.classList.toggle("is-3d", on);
+        hero.classList.toggle("is-world", on);
         if (!on) {
-          links.forEach(function (a) { a.style.transform = ""; a.style.removeProperty("--ring"); });
-          portals.forEach(function (p) { p.lastX = NaN; });
+          if (activeZone) { activeZone = null; showPanel(null); hero.classList.remove("zone-open"); }
+          camPos.copy(HUB_POS); camLook.copy(HUB_LOOK); flight = null;
+          resetLinks();
+          gates.forEach(function (g) { g.lastX = NaN; g.target = 0; });
           return;
         }
-        resize(); placeLinks(); renderer.render(scene, camera); kick();
+        resize(); step();
+        if (!introDone) { introDone = true; fly(HUB_POS, HUB_LOOK, 3.2, 0, null); }
+        kick();
       }
     };
   }
@@ -255,7 +492,7 @@
   }
   listen(wide); listen(reduced);
 
-  // Load after the page itself so the 3D never delays content.
-  var go = function () { (window.requestIdleCallback || setTimeout)(sync, { timeout: 1500 }); };
+  // Load after the page itself so the 3D never delays the content.
+  var go = function () { (window.requestIdleCallback || setTimeout)(sync, { timeout: 1200 }); };
   if (document.readyState === "complete") go(); else window.addEventListener("load", go);
 })();
