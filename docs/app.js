@@ -160,3 +160,26 @@
     }
   });
 })();
+
+// Subtle 3D tilt on cards that follows the mouse (desktop mouse only, off with reduced motion).
+(function () {
+  if (!window.matchMedia || !matchMedia("(hover: hover) and (pointer: fine)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var SEL = ".card, .skill-card, .case, .award-card";
+  var cur = null;
+  function reset(el) { el.style.transform = ""; el.classList.remove("tilting"); }
+  document.addEventListener("pointermove", function (e) {
+    if (e.pointerType !== "mouse") return;
+    var el = e.target && e.target.closest ? e.target.closest(SEL) : null;
+    if (el && el.closest("dialog")) el = null;
+    if (cur && cur !== el) { reset(cur); cur = null; }
+    if (!el) return;
+    cur = el;
+    var r = el.getBoundingClientRect();
+    var x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+    var max = r.width > 560 ? 2.5 : 6;
+    el.classList.add("tilting");
+    el.style.transform = "perspective(1000px) rotateX(" + (-y * max).toFixed(2) + "deg) rotateY(" + (x * max).toFixed(2) + "deg) translateY(-4px)";
+  }, { passive: true });
+  document.addEventListener("pointerleave", function () { if (cur) { reset(cur); cur = null; } });
+  window.addEventListener("blur", function () { if (cur) { reset(cur); cur = null; } });
+})();

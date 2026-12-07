@@ -385,7 +385,7 @@ section, .footer, main { position: relative; z-index: 1; }
   .hero .stats { margin-top: 32px; gap: 18px 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hero-world { display: none; }
+  .world { display: none; }
   .portal, .skip-link { transition: none; }
   .portal:hover { transform: none; }
 }
@@ -401,15 +401,27 @@ section, .footer, main { position: relative; z-index: 1; }
 @media (min-width: 1200px) { .hero-inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); } }
 
 /* ---------- Immersive 3D hub (added by hero3d.js on wide screens) ---------- */
-.hero-world { position: absolute; inset: 0; z-index: 0; opacity: 0; pointer-events: none; transition: opacity 1.2s ease; }
-.hero-world canvas { display: block; width: 100%; height: 100%; }
+.world { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; height: 100lvh; z-index: 0; opacity: 0; pointer-events: none; transition: opacity 1.2s ease; }
+.world canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.world-veil { position: absolute; inset: 0; background: #05070c; opacity: var(--veil, 0); }
+html.has-world body { background: #05070c; }
+html.has-world .world { opacity: 1; }
+html.has-world #bg, html.has-world .aurora { display: none; }
+html.has-world .hero { background: transparent; }
+html.has-world .hero-video { display: none; }
+html.has-world .section.alt { background: linear-gradient(180deg, rgba(10,14,22,.55) 0%, rgba(5,7,12,.2) 100%); }
+html.has-world .contact { background: transparent; }
+@media (max-width: 1199px) {
+  html.has-world .hero-shade { background: linear-gradient(180deg, rgba(5,7,12,0) 0, rgba(5,7,12,0) calc(var(--world-stage, 0px) - 70px), rgba(5,7,12,.74) calc(var(--world-stage, 0px) + 30px), rgba(5,7,12,.62) 100%); }
+  html.has-world .hero-inner { padding-top: calc(var(--world-stage, 0px) + 8px); }
+  html.has-world .hero .portal { background: rgba(8,12,20,.62); }
+}
 .zone-panels[hidden], .zone-panel[hidden], .hero .world-hint { display: none !important; }
 
 @media (min-width: 1200px) {
-  .hero.is-world { min-height: max(640px, calc(100svh - 76px)); background: #05070c; }
+  .hero.is-world { min-height: max(640px, calc(100svh - 76px)); background: transparent; }
   .hero.is-world .hero-video { display: none; }
-  .hero.is-world .hero-world { opacity: 1; }
-  .hero.is-world .hero-shade { z-index: 1; pointer-events: none; background: linear-gradient(90deg, rgba(5,7,12,.92) 0%, rgba(5,7,12,.7) 24%, rgba(5,7,12,0) 46%), linear-gradient(0deg, var(--bg) 0%, rgba(7,9,15,0) 16%); }
+  .hero.is-world .hero-shade { z-index: 1; pointer-events: none; background: linear-gradient(90deg, rgba(5,7,12,.92) 0%, rgba(5,7,12,.7) 24%, rgba(5,7,12,0) 46%); }
   .hero.is-world .hero-inner { position: static; grid-template-columns: minmax(0, 520px) 1fr; grid-template-areas: "copy ." "stats ."; align-content: center; padding-top: 40px; padding-bottom: 40px; }
   .hero.is-world .hero-copy, .hero.is-world .zone-panels, .hero.is-world .stats { position: relative; z-index: 3; }
   .hero.is-world .hero-copy, .hero.is-world .stats { transition: opacity .45s ease, transform .45s ease, visibility .45s; }
@@ -427,6 +439,8 @@ section, .footer, main { position: relative; z-index: 1; }
   /* Gateway labels sit over the 3D gateways; each is a real link. */
   .hero.is-world .hero-stage { position: absolute; inset: 0; z-index: 2; min-height: 0; margin: 0; pointer-events: none; display: block; }
   .hero.is-world .portals { position: absolute; inset: 0; display: block; transition: opacity .4s ease; }
+  .hero.is-world.world-away .portals { opacity: 0; }
+  .hero.is-world.world-away .portal { visibility: hidden; }
   .hero.is-world .portal { position: absolute; left: 0; top: 0; width: var(--ring, 120px); height: var(--ring, 120px); padding: 0; border: 0; border-radius: 50%; background: transparent; transition: none; pointer-events: auto; }
   .hero.is-world .portal:hover { transform: none; background: transparent; }
   .hero.is-world .portal:focus-visible { outline: none; }
@@ -474,3 +488,10 @@ section, .footer, main { position: relative; z-index: 1; }
 .zone-award { padding: 12px 14px; border-radius: 12px; background: linear-gradient(135deg, rgba(34,211,255,.1), rgba(124,92,255,.1)); border: 1px solid #2a3550; font-size: .9rem; }
 .zone-award span { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .zone-panel { animation: none; } }
+
+/* 3D tilt for cards on mouse hover (set by app.js) */
+.skill-card, .case, .award-card { transition: transform .25s ease, border-color .2s ease, box-shadow .25s ease; will-change: auto; }
+.tilting { box-shadow: 0 24px 60px rgba(0,0,0,.45), 0 0 0 1px rgba(34,211,255,.22); }
+
+/* Logo badge: dark letters on the cyan tile (the generic .brand span rule made them cyan) */
+.brand .mono { color: #04121c; background: linear-gradient(135deg, #3fdcff 0%, #1fa6ff 55%, #4f7dff 100%); box-shadow: 0 4px 18px rgba(0,200,255,.28), inset 0 1px 0 rgba(255,255,255,.35); letter-spacing: .02em; }
