@@ -495,3 +495,6 @@ html.has-world .contact { background: transparent; }
 
 /* Logo badge: dark letters on the cyan tile (the generic .brand span rule made them cyan) */
 .brand .mono { color: #04121c; background: linear-gradient(135deg, #3fdcff 0%, #1fa6ff 55%, #4f7dff 100%); box-shadow: 0 4px 18px rgba(0,200,255,.28), inset 0 1px 0 rgba(255,255,255,.35); letter-spacing: .02em; }
+
+/* Phones: keep the footer clear of the round back-to-top button */
+@media (max-width: 620px) { .footer { padding-bottom: 88px; } }
