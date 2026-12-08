@@ -23,6 +23,8 @@
   addEventListener("mousemove", (e) => { mouse.x = e.clientX * dpr; mouse.y = e.clientY * dpr; });
   const LINK = 140;
   function frame() {
+    // The 3D world replaces this background when it is running; check back occasionally.
+    if (document.documentElement.classList.contains("has-world")) { setTimeout(function () { requestAnimationFrame(frame); }, 800); return; }
     ctx.clearRect(0, 0, w, h);
     const link = LINK * dpr;
     for (const p of pts) {
