@@ -526,7 +526,7 @@
       camera.updateMatrixWorld();
 
       // Below the hero a soft veil keeps the page text easy to read over the world.
-      var vNow = Math.round(smooth(heroP) * (MOBILE ? 0.5 : 0.42) * 100) / 100;
+      var vNow = Math.round(smooth(heroP) * (MOBILE ? 0.8 : 0.72) * 100) / 100;
       if (vNow !== veil) { veil = vNow; host.style.setProperty("--veil", String(vNow)); }
 
       crystal.rotation.y = time * 0.35;
@@ -555,8 +555,8 @@
       }
       for (var b = 0; b < bigRings.length; b++) bigRings[b].rotation.z = time * (0.05 + b * 0.02);
       var away01 = smooth(heroP);
-      holoMat.opacity = 0.08 + away01 * 0.3;
-      ringMat.opacity = 0.1 + away01 * 0.4;
+      holoMat.opacity = 0.08 + away01 * 0.12;
+      ringMat.opacity = 0.1 + away01 * 0.12;
       dust.rotation.y = time * 0.01;
 
       if (hubMode && !away) placeLinks();
